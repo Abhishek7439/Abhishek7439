@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fetch the 3 most recently pushed-to repos for Abhishek7439 and write
+Fetch RapidAlert and the two most recently updated projects for Abhishek7439 and write
 data/repos.json. Run daily by update-profile-art.yml before
 render_readme_cards.py so the repo cards always show current work.
 
@@ -16,6 +16,7 @@ import requests
 USERNAME = os.environ.get("GH_PROFILE_USER", "Abhishek7439")
 OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "repos.json")
 COUNT = 3  # number of repo cards shown in the README
+FEATURED_REPO = "-rapidalert"
 
 # GitHub language name → Three Worlds card accent colour
 LANG_COLOR = {
@@ -67,13 +68,20 @@ def fetch_repos():
     resp.raise_for_status()
     all_repos = resp.json()
 
-    # Keep only own (non-fork), non-archived repos
+    # Keep only own, active projects and exclude the GitHub profile repository.
     repos = [
         r for r in all_repos
         if not r.get("fork") and not r.get("archived") and r.get("name")
+        and r["name"].casefold() != USERNAME.casefold()
     ]
 
-    top = repos[:COUNT]
+    featured = next((repo for repo in repos if repo["name"] == FEATURED_REPO), None)
+    if featured is None:
+        response = requests.get(f"https://api.github.com/repos/{USERNAME}/{FEATURED_REPO}",
+                                headers=headers, timeout=30)
+        response.raise_for_status()
+        featured = response.json()
+    top = ([featured] + [repo for repo in repos if repo["name"] != FEATURED_REPO])[:COUNT]
     result = []
     for r in top:
         lang = r.get("language") or "Code"
@@ -82,7 +90,7 @@ def fetch_repos():
             desc = desc[:77] + "..."
         result.append({
             "name":        r["name"],
-            "display":     short_name(r["name"]),
+            "display":     "RapidAlert" if r["name"] == FEATURED_REPO else short_name(r["name"]),
             "description": desc,
             "language":    lang,
             "color":       LANG_COLOR.get(lang, DEFAULT_COLOR),
