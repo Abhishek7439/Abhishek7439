@@ -12,8 +12,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: koi
-  cancel-in-progress: true
+  group: update-profile-art
+  cancel-in-progress: false
 
 jobs:
   koi:
