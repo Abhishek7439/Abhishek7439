@@ -1,0 +1,26 @@
+[
+  {
+    "name": "-rapidalert",
+    "display": "RapidAlert",
+    "description": "A disaster management PWA with geo-targeted alerts and a live SOS heatmap.",
+    "language": "JavaScript",
+    "color": "#f1e05a",
+    "stars": 3
+  },
+  {
+    "name": "dynamic-reporting-tool",
+    "display": "Reporting Tool",
+    "description": "An R Shiny dashboard for interactive filtering, visualization, and reporting.",
+    "language": "R",
+    "color": "#198ce7",
+    "stars": 2
+  },
+  {
+    "name": "abhishek-portfolio",
+    "display": "Portfolio",
+    "description": "My personal portfolio and projects.",
+    "language": "TypeScript",
+    "color": "#3178c6",
+    "stars": 2
+  }
+]

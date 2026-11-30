@@ -1,80 +1,39 @@
-<img align="left" src="https://user-images.githubusercontent.com/65187002/144930161-2f783401-8d27-4fdf-a2f7-cc0ba32f1f1f.gif" width="21%">
-<img align="right" src="https://user-images.githubusercontent.com/65187002/144930161-2f783401-8d27-4fdf-a2f7-cc0ba32f1f1f.gif" width="21%">
-
-<h1 align="center">Hi 👋, I'm Abhishek Kothe</h1>
-<p align="center">
-  <a href="https://git.io/typing-svg">
-    <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&weight=700&size=26&duration=3000&pause=1000&color=00FF9F&center=true&vCenter=true&width=550&lines=DevOps+Learner+%26+Cloud+Explorer;Learning+Automation+%26+CI%2FCD;Building+Skills+Step+by+Step" alt="Typing SVG" />
-  </a>
-</p>
-
-<h3 align="center">Focused on mastering Cloud, Automation & Infrastructure 🚀</h3>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Terraform-7B42BC?style=for-the-badge&logo=terraform&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Jenkins-D24939?style=for-the-badge&logo=jenkins&logoColor=white"/>
-  <img src="https://img.shields.io/badge/AWS-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white"/>
-</p>
+<!-- Every card is an animated SVG drawn by scripts/render_readme_cards.py and refreshed on a schedule
+     by .github/workflows/update-profile-art.yml. Design: "Three Worlds".
+     Spacing is baked into the SVGs, so keep this block free of blank lines and keep the cards in
+     a row on one line with no spaces between them. -->
+<div align="center">
+<a href="https://github.com/Abhishek7439"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/hero-dark.svg" /><img src="./cards/hero.svg" width="100%" alt="Abhishek Kothe. Agentic AI Developer and Software Engineer. I build autonomous multi-agent AI systems and teach what I learn along the way." /></picture></a><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/heatmap-dark.svg" /><img src="./cards/heatmap.svg" width="100%" alt="Abhishek's GitHub contribution calendar in red" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/activity-dark.svg" /><img src="./cards/activity.svg" width="100%" alt="Contributions in the last 12 months, by month, with streak and busiest day" /></picture><br>
+<a href="https://github.com/Abhishek7439/-rapidalert"><img src="./cards/build.svg" width="33.333%" alt="Featured project: RapidAlert emergency alerts and live SOS mapping" /></a><a href="https://www.linkedin.com/in/abhishek-kothe2006/"><img src="./cards/brand.svg" width="33.333%" alt="CONNECT: Abhishek Kothe on LinkedIn" /></a><a href="https://abhishek-portfolio-coral.vercel.app/"><img src="./cards/learn.svg" width="33.333%" alt="Developer portfolio: Abhishek Kothe projects and technical skills" /></a><br>
+<a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/tutorials.svg" width="33.333%" alt="Engineering: cloud, CI/CD, and infrastructure automation" /></a><a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/stars.svg" width="33.333%" alt="Stars earned by active, original public repositories" /></a><a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/repos.svg" width="33.333%" alt="REPOS: public repositories" /></a><br>
+<a href="https://github.com/Abhishek7439?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-coding-dark.svg" /><img src="./cards/title-coding-light.svg" width="100%" alt="What I'm coding. View all GitHub repositories." /></picture></a><br>
+<!-- REPOS:START -->
+<a href="https://github.com/Abhishek7439/-rapidalert"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/repo-1-dark.svg" /><img src="./cards/repo-1.svg" width="33.333%" alt="RapidAlert — A disaster management PWA with geo-targeted alerts and a live SOS heatmap." /></picture></a><a href="https://github.com/Abhishek7439/dynamic-reporting-tool"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/repo-2-dark.svg" /><img src="./cards/repo-2.svg" width="33.333%" alt="Reporting Tool — An R Shiny dashboard for interactive filtering, visualization, and reporting." /></picture></a><a href="https://github.com/Abhishek7439/abhishek-portfolio"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/repo-3-dark.svg" /><img src="./cards/repo-3.svg" width="33.333%" alt="Portfolio — My personal portfolio and projects." /></picture></a>
+<!-- REPOS:END -->
+</div>
 
 <p align="center">
-  <img src="https://komarev.com/ghpvc/?username=Abhishek7439&label=Profile%20views&color=0e75b6&style=flat" alt="Abhishek7439" />
+  <a href="https://www.linkedin.com/in/abhishek-kothe2006/"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>&nbsp;
+  <a href="https://github.com/Abhishek7439"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/></a>&nbsp;
+  <a href="https://www.youtube.com/@whysoabhi"><img src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&amp;logo=youtube&amp;logoColor=white" alt="YouTube"/></a>&nbsp;
+  <a href="https://x.com/AbhishekKothe1"><img src="https://img.shields.io/badge/X-000000?style=for-the-badge&amp;logo=x&amp;logoColor=white" alt="X (Twitter)"/></a>
 </p>
 
----
-
-## 👨‍💻 About Me
-- **Aspiring DevOps Engineer** – currently learning **Cloud, CI/CD, and Infrastructure Automation**  
-- Exploring **Kubernetes, Terraform, Docker, and AWS**  
-- Interested in **building scalable, automated, and secure solutions**  
-- Believer in **continuous learning & hands-on practice**
-
----
-
-## 🛠 Technologies & Tools (Learning Phase)
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./koi/koi-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="./koi/koi-light.webp" />
+  <img src="./koi/koi-light.webp" width="256" height="256" loading="lazy" decoding="async" alt="Git Koi swimming in a pond — every contribution leaves a ripple" />
+</picture>
+<br>
+<i>Every contribution leaves a ripple.</i>
+</div>
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=docker,kubernetes,terraform,jenkins,ansible,aws,linux,bash,git,github,githubactions,vscode" />
+<a href="https://github.com/Meghna-DAS/github-profile-views-counter">
+    <img src="https://komarev.com/ghpvc/?username=Abhishek7439">
+</a>
+<a href="https://github.com/Abhishek7439?tab=followers"><img src="https://img.shields.io/github/followers/Abhishek7439?label=Followers&style=social" alt="GitHub Badge"></a>
 </p>
-
----
-
-## ⚙️ DevOps Tools & Purpose (What I'm Learning)
-
-| Tool | Logo | Learning Focus |
-|------|------|----------------|
-| **Docker** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" width="40"/> | Container basics & building images |
-| **Kubernetes** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/kubernetes/kubernetes-plain.svg" width="40"/> | Deployments, Services, Pods |
-| **Terraform** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/terraform/terraform-original.svg" width="40"/> | Infrastructure as Code fundamentals |
-| **Jenkins** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jenkins/jenkins-original.svg" width="40"/> | CI/CD pipeline setup |
-| **Ansible** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/ansible/ansible-original.svg" width="40"/> | Automation & configuration basics |
-| **AWS** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/amazonwebservices/amazonwebservices-original-wordmark.svg" width="40"/> | Core services (EC2, S3, IAM) |
-| **Linux & Bash** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/linux/linux-original.svg" width="40"/> | Shell scripting & system administration |
-| **Git & GitHub** | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" width="40"/> <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" width="40"/> | Version control & collaboration |
-
----
-
-## 📊 GitHub Stats (Practice Projects)
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=Abhishek7439&show_icons=true&theme=tokyonight" width="48%"/>
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=Abhishek7439&theme=tokyonight" width="48%"/>
-</p>
-
----
-
-## 📈 GitHub Activity
-![Abhishek's GitHub activity graph](https://github-readme-activity-graph.vercel.app/graph?username=Abhishek7439&theme=tokyo-night&area=true)
-
----
-
-## 💻 Terminal Vibe (Learning Journey)
-```bash
-$ whoami
-> DevOps Learner | Cloud Explorer
-
-$ kubectl get pods --all-namespaces
-> Learning deployments... 60%
-
-$ terraform plan
-> Understanding infrastructure as code...
