@@ -186,20 +186,20 @@ def hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def duotone_webp(path, w, h, dark_hex, light_hex, scale=1.5, quality=74):
+def duotone_webp(path, w, h, dark_hex, light_hex, scale=2, quality=80):
     """Map a photo onto a two-colour (duotone) ramp and return base64 WebP.
 
-    Shadows -> dark_hex, highlights -> light_hex. Rendered at `scale`x for
-    retina crispness; WebP keeps it ~20-40 KB vs the 1.1 MB ASCII portrait.
+    Shadows map to dark_hex and highlights to light_hex. Rendered at `scale`x for
+    high-density displays.
     """
     from io import BytesIO
     from PIL import Image, ImageOps
     im = ImageOps.exif_transpose(Image.open(path).convert("RGB"))
     # Crop inside the frame baked into the portrait. The SVG supplies the corners.
     width, height = im.size
-    im = im.crop((round(width * 0.064), round(height * 0.029),
-                  round(width * 0.936), round(height * 0.971)))
-    im = ImageOps.fit(im, (round(w * scale), round(h * scale)), Image.LANCZOS, centering=(0.5, 0.36))
+    inset_x, inset_y = round(width * .0125), round(height * .0125)
+    im = im.crop((inset_x, inset_y, width - inset_x, height - inset_y))
+    im = ImageOps.fit(im, (round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
     g = ImageOps.autocontrast(ImageOps.grayscale(im), cutoff=2)
     duo = ImageOps.colorize(g, black=hex_rgb(dark_hex), white=hex_rgb(light_hex))
     buf = BytesIO()
@@ -491,7 +491,7 @@ def repo_card(i, name, display, desc, lang, color, stars):
 
 
 def update_readme(repos, data):
-    """Refresh project links and invalidate cached contribution cards when they change."""
+    """Refresh project links and version updated hero and contribution cards."""
     readme_path = os.path.join(ROOT, "README.md")
     with open(readme_path, encoding="utf-8") as f:
         content = f.read()
@@ -524,13 +524,17 @@ def update_readme(repos, data):
     timestamp = (datetime.datetime.fromisoformat(data["generated_at"]).strftime("%Y%m%d%H%M%S")
                  if data else "0" * 14)
     image_versions = {}
-    for stem in ("heatmap", "heatmap-dark", "activity", "activity-dark"):
+    for stem in ("hero", "hero-dark", "heatmap", "heatmap-dark", "activity", "activity-dark"):
         image = (directory / f"{stem}.svg").read_text(encoding="utf-8").encode("utf-8")
         version = hashlib.sha256(image).hexdigest()[:12]
-        current = directory / f"{stem}-{timestamp}-{version}.svg"
+        is_hero = stem.startswith("hero")
+        filename = f"{stem}-{version}.svg" if is_hero else f"{stem}-{timestamp}-{version}.svg"
+        current = directory / filename
         if not current.exists():
             current.write_bytes(image)
         image_versions[stem] = current.name
+        if is_hero:
+            continue
         older = sorted(path for path in directory.glob(f"{stem}-*.svg")
                        if path != current and re.fullmatch(
                            rf"{stem}-\d{{14}}-[0-9a-f]{{12}}\.svg", path.name
@@ -538,8 +542,8 @@ def update_readme(repos, data):
         for expired in older[:-4]:
             expired.unlink()
     patched = re.sub(
-        r'((?:src|srcset)="\./cards/)((?:heatmap|activity)(?:-dark)?)'
-        r'(?:-\d{14}-[0-9a-f]{12})?\.svg(?:\?v=[0-9a-f]+)?(?=")',
+        r'((?:src|srcset)="\./cards/)((?:hero|heatmap|activity)(?:-dark)?)'
+        r'(?:-(?:\d{14}-)?[0-9a-f]{12})?\.svg(?:\?v=[0-9a-f]+)?(?=")',
         lambda match: match[1] + image_versions[match[2]],
         patched,
     )
