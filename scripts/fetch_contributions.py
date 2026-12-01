@@ -6,7 +6,7 @@ write data/contributions.json with the raw days plus derived stats
 (current streak, longest streak, best day, monthly totals).
 
 No token, no auth, no GraphQL -- just the public HTML GitHub already serves.
-Run daily by .github/workflows/update-profile-art.yml.
+Run by .github/workflows/update-profile-art.yml.
 """
 import datetime
 import json
@@ -15,6 +15,8 @@ import re
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 USERNAME = os.environ.get("GH_PROFILE_USER", "Abhishek7439")
 URL = f"https://github.com/users/{USERNAME}/contributions"
@@ -22,13 +24,17 @@ OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "contributions.
 
 
 def fetch_days():
-    resp = requests.get(URL, headers={
-        "User-Agent": "profile-readme-bot/1.0",
-        "Accept-Language": "en",
-        "Cache-Control": "no-cache",
-    }, timeout=30)
-    resp.raise_for_status()
-    return parse_days(resp.text)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    with requests.Session() as session:
+        retries = Retry(total=2, backoff_factor=1, status_forcelist=(500, 502, 503, 504))
+        session.mount("https://", HTTPAdapter(max_retries=retries))
+        response = session.get(URL, params={"_": int(now.timestamp())}, headers={
+            "User-Agent": "profile-readme-bot/1.0",
+            "Accept-Language": "en",
+            "Cache-Control": "no-cache, no-store",
+        }, timeout=20)
+        response.raise_for_status()
+        return parse_days(response.text)
 
 
 def parse_days(html):
@@ -109,7 +115,7 @@ def build_data(days):
 
     return {
         "username": USERNAME,
-        "generated_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "range": {"start": days[0]["date"], "end": days[-1]["date"]},
         "total_contributions": total,
         "active_days": active_days,
@@ -122,14 +128,14 @@ def build_data(days):
     }
 
 
-if __name__ == "__main__":
+def refresh_snapshot():
     days = fetch_days()
     if os.path.isfile(OUT_PATH):
         with open(OUT_PATH, encoding="utf-8") as snapshot:
             previous = json.load(snapshot)
         if previous.get("username") == USERNAME and previous.get("days") == days:
             print("GitHub contribution calendar is unchanged")
-            raise SystemExit(0)
+            return False
     data = build_data(days)
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w") as f:
@@ -137,3 +143,12 @@ if __name__ == "__main__":
     print(f"wrote {OUT_PATH}: {data['total_contributions']} contributions, "
           f"current streak {data['current_streak']['length']}, "
           f"longest streak {data['longest_streak']['length']}")
+    return True
+
+
+if __name__ == "__main__":
+    changed = refresh_snapshot()
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as stream:
+            stream.write(f"changed={str(changed).lower()}\n")

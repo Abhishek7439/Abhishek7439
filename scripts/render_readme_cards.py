@@ -467,8 +467,8 @@ def repo_card(i, name, display, desc, lang, color, stars):
                                   left=4 * i, right=8 - 4 * i))
 
 
-def update_readme_repos(repos):
-    """Patch the <!-- REPOS:START --> … <!-- REPOS:END --> block in README.md."""
+def update_readme(repos):
+    """Refresh project links and invalidate cached contribution cards when they change."""
     readme_path = os.path.join(ROOT, "README.md")
     with open(readme_path, encoding="utf-8") as f:
         content = f.read()
@@ -489,16 +489,25 @@ def update_readme_repos(repos):
         + "<!-- REPOS:END -->"
     )
 
-    import re as _re
-    patched = _re.sub(
+    patched = re.sub(
         r"<!-- REPOS:START -->.*?<!-- REPOS:END -->",
         new_block,
         content,
-        flags=_re.S,
+        flags=re.S,
+    )
+    card_hash = hashlib.sha256()
+    for name in ("heatmap.svg", "heatmap-dark.svg", "activity.svg", "activity-dark.svg"):
+        with open(os.path.join(OUT, name), "rb") as image:
+            card_hash.update(image.read())
+    version = card_hash.hexdigest()[:12]
+    patched = re.sub(
+        r'((?:src|srcset)="\./cards/(?:heatmap|activity)(?:-dark)?\.svg)(?:\?v=[0-9a-f]+)?(?=")',
+        lambda match: f"{match[1]}?v={version}",
+        patched,
     )
     with open(readme_path, "w", encoding="utf-8") as f:
         f.write(patched)
-    print("patched README.md repo row")
+    print("Updated README project links and contribution card URLs")
 
 
 def section_title(text, italic, theme):
@@ -551,10 +560,13 @@ def heatmap(data):
         for i, c in enumerate(RED)
     )
     h = gy + 7 * step + 44
+    fetched_at = datetime.datetime.fromisoformat(data["generated_at"])
+    snapshot_label = fetched_at.astimezone(datetime.timezone.utc).strftime("%d %b %H:%M UTC").upper()
     body = f"""
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <text class="r" {d(.08)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{STUDIO}">in red</tspan></text>
 <text class="f" {d(.08)} x="{right}" y="60" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">CONTRIBUTION LOG</text>
+<text class="f" {d(.08)} x="{right}" y="78" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">AS OF {snapshot_label}</text>
 {''.join(cells)}
 <g class="f" {d(.45)}>{labels}
 <text x="{legend_x - 8}" y="{gy + 7 * step + 16}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">less</text>
@@ -623,7 +635,7 @@ if __name__ == "__main__":
         repo_card(i, name, display, desc, lang, color, stars)
     render_contribution_card("heatmap.svg", 245, "Every day, in red", heatmap, data)
 
-    # ---- patch README repo row with current repo names + links --------------
+    # ---- update README links and version the contribution SVG URLs ---------
     apply_theme("light")
     SUFFIX = ""
-    update_readme_repos(repos)
+    update_readme(repos)
