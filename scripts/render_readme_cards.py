@@ -340,7 +340,6 @@ def activity(data):
     top = math.log1p(max(1, peak))
     top_totals = sorted({month["total"] for month in monthly if month["total"]}, reverse=True)[:3]
     ranks = dict(zip(top_totals, ("1ST", "2ND", "3RD")))
-    band_lightness = 64 if THEME == "dark" else 41
     month_numbers = [month["month"][5:] for month in monthly]
     x0, x1, base, maxh, gap = 40, 600, 292, 140, 10
     bw = (x1 - x0 - gap * (len(monthly) - 1)) / len(monthly)
@@ -352,12 +351,14 @@ def activity(data):
         is_peak = rank == "1ST"
         band_color = None
         if total >= 50:
-            # Advance the hue between bands of 50 while keeping the color stable within a band.
-            hue = (270 + (total // 50 - 1) * 137.508) % 360
-            band_color = f"hsl({hue:.1f}, 65%, {band_lightness}%)"
+            # Use progressively stronger blues for each 50-contribution band.
+            strength = 1 - .76 ** (total // 50 - 1)
+            saturation = 46 + 34 * strength
+            lightness = 67 - 12 * strength if THEME == "dark" else 44 + 5 * strength
+            band_color = f"hsl(220, {saturation:.1f}%, {lightness:.1f}%)"
         accent = TECH if is_peak else band_color
         if rank == "3RD" and accent is None:
-            accent = "#31b8a8" if THEME == "dark" else "#117c70"
+            accent = "#8b9fc5" if THEME == "dark" else "#526b9e"
         bh = max(4, round(math.log1p(total) / top * maxh))
         x = x0 + i * (bw + gap)
         fill = "url(#bargrad)" if is_current else (accent or INK)
