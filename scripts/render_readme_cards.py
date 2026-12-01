@@ -21,6 +21,7 @@ import math
 import os
 import re
 from html import escape
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -467,7 +468,7 @@ def repo_card(i, name, display, desc, lang, color, stars):
                                   left=4 * i, right=8 - 4 * i))
 
 
-def update_readme(repos):
+def update_readme(repos, data):
     """Refresh project links and invalidate cached contribution cards when they change."""
     readme_path = os.path.join(ROOT, "README.md")
     with open(readme_path, encoding="utf-8") as f:
@@ -495,14 +496,29 @@ def update_readme(repos):
         content,
         flags=re.S,
     )
-    card_hash = hashlib.sha256()
-    for name in ("heatmap.svg", "heatmap-dark.svg", "activity.svg", "activity-dark.svg"):
-        with open(os.path.join(OUT, name), "rb") as image:
-            card_hash.update(image.read())
-    version = card_hash.hexdigest()[:12]
+    # GitHub's raw image redirect can discard query strings. Change the path
+    # itself when the image changes, and retain recent paths for cached READMEs.
+    directory = Path(OUT)
+    timestamp = (datetime.datetime.fromisoformat(data["generated_at"]).strftime("%Y%m%d%H%M%S")
+                 if data else "0" * 14)
+    image_versions = {}
+    for stem in ("heatmap", "heatmap-dark", "activity", "activity-dark"):
+        image = (directory / f"{stem}.svg").read_bytes()
+        version = hashlib.sha256(image).hexdigest()[:12]
+        current = directory / f"{stem}-{timestamp}-{version}.svg"
+        if not current.exists():
+            current.write_bytes(image)
+        image_versions[stem] = current.name
+        older = sorted(path for path in directory.glob(f"{stem}-*.svg")
+                       if path != current and re.fullmatch(
+                           rf"{stem}-\d{{14}}-[0-9a-f]{{12}}\.svg", path.name
+                       ))
+        for expired in older[:-4]:
+            expired.unlink()
     patched = re.sub(
-        r'((?:src|srcset)="\./cards/(?:heatmap|activity)(?:-dark)?\.svg)(?:\?v=[0-9a-f]+)?(?=")',
-        lambda match: f"{match[1]}?v={version}",
+        r'((?:src|srcset)="\./cards/)((?:heatmap|activity)(?:-dark)?)'
+        r'(?:-\d{14}-[0-9a-f]{12})?\.svg(?:\?v=[0-9a-f]+)?(?=")',
+        lambda match: match[1] + image_versions[match[2]],
         patched,
     )
     with open(readme_path, "w", encoding="utf-8") as f:
@@ -638,4 +654,4 @@ if __name__ == "__main__":
     # ---- update README links and version the contribution SVG URLs ---------
     apply_theme("light")
     SUFFIX = ""
-    update_readme(repos)
+    update_readme(repos, data)
