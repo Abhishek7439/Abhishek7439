@@ -338,16 +338,29 @@ def activity(data):
         monthly = monthly[1:]
     peak = max(month["total"] for month in monthly)
     top = math.log1p(max(1, peak))
+    top_totals = sorted({month["total"] for month in monthly if month["total"]}, reverse=True)[:3]
+    ranks = dict(zip(top_totals, ("1ST", "2ND", "3RD")))
+    band_lightness = 64 if THEME == "dark" else 41
     month_numbers = [month["month"][5:] for month in monthly]
     x0, x1, base, maxh, gap = 40, 600, 292, 140, 10
     bw = (x1 - x0 - gap * (len(monthly) - 1)) / len(monthly)
     bars = []
     for i, m in enumerate(monthly):
         is_current = i == len(monthly) - 1
-        is_peak = peak > 0 and m["total"] == peak
-        bh = max(4, round(math.log1p(m["total"]) / top * maxh))
+        total = m["total"]
+        rank = ranks.get(total)
+        is_peak = rank == "1ST"
+        band_color = None
+        if total >= 50:
+            # Advance the hue between bands of 50 while keeping the color stable within a band.
+            hue = (270 + (total // 50 - 1) * 137.508) % 360
+            band_color = f"hsl({hue:.1f}, 65%, {band_lightness}%)"
+        accent = TECH if is_peak else band_color
+        if rank == "3RD" and accent is None:
+            accent = "#31b8a8" if THEME == "dark" else "#117c70"
+        bh = max(4, round(math.log1p(total) / top * maxh))
         x = x0 + i * (bw + gap)
-        fill = "url(#bargrad)" if is_current else (TECH if is_peak else INK)
+        fill = "url(#bargrad)" if is_current else (accent or INK)
         outline = f' stroke="{TECH}" stroke-width="2"' if is_current and is_peak else ""
         month = datetime.date.fromisoformat(m["month"] + "-01")
         label = month.strftime("%b '%y" if month_numbers.count(month_numbers[i]) > 1 else "%b")
@@ -358,11 +371,16 @@ def activity(data):
             f'<text class="f" style="animation-delay:{.18 + i * .035:.2f}s" x="{x + bw / 2:.1f}" y="{base + 22}" '
             f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{label}</text>'
         )
-        if is_current or is_peak or bh >= maxh / 2:
-            count_color = "#ff7a3d" if is_current else TECH if is_peak else MUTED
+        count_color = "#ff7a3d" if is_current else (accent or MUTED)
+        if is_current or rank or bh >= maxh / 2:
             bars.append(
                 f'<text class="p" style="animation-delay:{.45 + i * .035:.2f}s" x="{x + bw / 2:.1f}" y="{base - bh - 10}" '
                 f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{count_color}">{m["total"]:,}</text>'
+            )
+        if rank:
+            bars.append(
+                f'<text class="f" {d(.45 + i * .035)} x="{x + bw / 2:.1f}" y="{base + 40}" '
+                f'text-anchor="middle" font-family="{MONO}" font-size="9" fill="{count_color}">{rank}</text>'
             )
     cs = data["current_streak"]["length"]
     ls = data["longest_streak"]["length"]
