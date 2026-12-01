@@ -599,7 +599,8 @@ def heatmap(data):
     )
     h = gy + 7 * step + 44
     fetched_at = datetime.datetime.fromisoformat(data["generated_at"])
-    snapshot_label = fetched_at.astimezone(datetime.timezone.utc).strftime("%d %b %H:%M UTC").upper()
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30), "IST")
+    snapshot_label = fetched_at.astimezone(ist).strftime("%d %b %H:%M %Z").upper()
     body = f"""
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <text class="r" {d(.08)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{STUDIO}">in red</tspan></text>
