@@ -9,9 +9,10 @@ Every card is a standalone SVG shown through <img>, so it can only use what GitH
 allows there: inline CSS animations, SMIL and fonts embedded as data URIs (no JS,
 no external requests). Fonts are subset WOFFs in fonts/ (SIL OFL).
 
-Live numbers come from the GitHub snapshots in data/.
+Profile and project stats come from snapshots in data/. The contribution renderer
+receives the validated GitHub GraphQL calendar.
 
-Run by .github/workflows/update-profile-art.yml after fetch_contributions.py.
+Render profile cards and calendar artwork for the GitHub Actions workflows.
 """
 import base64
 import datetime
@@ -25,7 +26,6 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-DATA = os.path.join(ROOT, "data", "contributions.json")
 OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
 _PHOTO_HASH_FILE = os.path.join(ROOT, "data", "me_photo.hash")
@@ -329,8 +329,11 @@ def tile(name, label, color, on, num, word, blurb, delay, pos):
 
 
 # ---- 3 · activity (monthly bars) ------------------------------------------------
+ACTIVITY_HEIGHT = 340
+
+
 def activity(data):
-    h = 340
+    h = ACTIVITY_HEIGHT
     monthly = data["monthly"]
     # A rolling year can touch 13 calendar months. Keep any leading partial
     # month that contributes to the headline total.
@@ -361,7 +364,7 @@ def activity(data):
             accent = "#8b9fc5" if THEME == "dark" else "#526b9e"
         bh = max(4, round(math.log1p(total) / top * maxh))
         x = x0 + i * (bw + gap)
-        fill = "url(#bargrad)" if is_current else (accent or INK)
+        fill = f"url(#bargrad-{THEME})" if is_current else (accent or INK)
         outline = f' stroke="{TECH}" stroke-width="2"' if is_current and is_peak else ""
         month = datetime.date.fromisoformat(m["month"] + "-01")
         label = month.strftime("%b '%y" if month_numbers.count(month_numbers[i]) > 1 else "%b")
@@ -406,7 +409,7 @@ def activity(data):
             side.append(f'<rect class="f" {d(.2)} x="650" y="{y + 44}" width="190" height="1" fill="{RULE}"/>')
     body = f"""
 <defs>
-  <linearGradient id="bargrad" x1="0" y1="0" x2="0" y2="1">
+  <linearGradient id="bargrad-{THEME}" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#ff7a3d"/>
     <stop offset="1" stop-color="#c41a0a"/>
   </linearGradient>
@@ -417,8 +420,7 @@ def activity(data):
 {''.join(bars)}
 {''.join(side)}
 """
-    write("activity.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
-                              f'{data["total_contributions"]:,} contributions in the last year, {cs}-day streak'))
+    return body
 
 
 # ---- 4 · repo cards -----------------------------------------------------------
@@ -490,8 +492,8 @@ def repo_card(i, name, display, desc, lang, color, stars):
                                   left=4 * i, right=8 - 4 * i))
 
 
-def update_readme(repos, data):
-    """Refresh project links and version updated hero and contribution cards."""
+def update_readme(repos):
+    """Refresh project links and version updated hero cards."""
     readme_path = os.path.join(ROOT, "README.md")
     with open(readme_path, encoding="utf-8") as f:
         content = f.read()
@@ -521,35 +523,22 @@ def update_readme(repos, data):
     # GitHub's raw image redirect can discard query strings. Change the path
     # itself when the image changes, and retain recent paths for cached READMEs.
     directory = Path(OUT)
-    timestamp = (datetime.datetime.fromisoformat(data["generated_at"]).strftime("%Y%m%d%H%M%S")
-                 if data else "0" * 14)
     image_versions = {}
-    for stem in ("hero", "hero-dark", "heatmap", "heatmap-dark", "activity", "activity-dark"):
+    for stem in ("hero", "hero-dark"):
         image = (directory / f"{stem}.svg").read_text(encoding="utf-8").encode("utf-8")
         version = hashlib.sha256(image).hexdigest()[:12]
-        is_hero = stem.startswith("hero")
-        filename = f"{stem}-{version}.svg" if is_hero else f"{stem}-{timestamp}-{version}.svg"
-        current = directory / filename
+        current = directory / f"{stem}-{version}.svg"
         if not current.exists():
             current.write_bytes(image)
         image_versions[stem] = current.name
-        if is_hero:
-            continue
-        older = sorted(path for path in directory.glob(f"{stem}-*.svg")
-                       if path != current and re.fullmatch(
-                           rf"{stem}-\d{{14}}-[0-9a-f]{{12}}\.svg", path.name
-                       ))
-        for expired in older[:-4]:
-            expired.unlink()
     patched = re.sub(
-        r'((?:src|srcset)="\./cards/)((?:hero|heatmap|activity)(?:-dark)?)'
-        r'(?:-(?:\d{14}-)?[0-9a-f]{12})?\.svg(?:\?v=[0-9a-f]+)?(?=")',
+        r'((?:src|srcset)="\./cards/)(hero(?:-dark)?)(?:-[0-9a-f]{12})?\.svg(?=")',
         lambda match: match[1] + image_versions[match[2]],
         patched,
     )
     with open(readme_path, "w", encoding="utf-8") as f:
         f.write(patched)
-    print("Updated README project links and contribution card URLs")
+    print("Updated README project and hero links")
 
 
 def section_title(text, italic, theme):
@@ -570,15 +559,17 @@ def section_title(text, italic, theme):
 # ---- 5: GitHub contribution calendar in red ---------------------------------
 
 
+HEATMAP_HEIGHT = 245
+
+
 def heatmap(data):
     days = data["days"]
-    first = datetime.date.fromisoformat(days[0]["date"])
-    lead = (first.weekday() + 1) % 7  # sunday = 0
+    lead = days[0]["weekday"]  # Sunday is 0 in the GitHub calendar
     cell, step, gx, gy = 12, 15, 44, 96
     cells, months, seen = [], [], set()
     for i, day in enumerate(days):
         k = i + lead
-        col, row = divmod(k, 7)
+        col, row = k // 7, day["weekday"]
         date = datetime.date.fromisoformat(day["date"])
         if date.day <= 7 and (date.year, date.month) not in seen and row == 0:
             seen.add((date.year, date.month))
@@ -601,44 +592,44 @@ def heatmap(data):
         f'<rect x="{legend_x + i * 14}" y="{gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="{c}"/>'
         for i, c in enumerate(RED)
     )
-    h = gy + 7 * step + 44
-    fetched_at = datetime.datetime.fromisoformat(data["generated_at"])
-    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30), "IST")
-    snapshot_label = fetched_at.astimezone(ist).strftime("%d %b %H:%M %Z").upper()
+    h = HEATMAP_HEIGHT
+    last_day = datetime.date.fromisoformat(days[-1]["date"]).strftime("%d %b %Y").upper()
     body = f"""
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
 <text class="r" {d(.08)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{STUDIO}">in red</tspan></text>
 <text class="f" {d(.08)} x="{right}" y="60" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">CONTRIBUTION LOG</text>
-<text class="f" {d(.08)} x="{right}" y="78" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">AS OF {snapshot_label}</text>
+<text class="f" {d(.08)} x="{right}" y="78" text-anchor="end" font-family="{MONO}" font-size="10" fill="{MUTED}">THROUGH {last_day}</text>
 {''.join(cells)}
 <g class="f" {d(.45)}>{labels}
 <text x="{legend_x - 8}" y="{gy + 7 * step + 16}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">less</text>
 {legend}
 <text x="{legend_x + len(RED) * 14 + 2}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>
 """
-    write("heatmap.svg", svg(W, h, body, ["serif", "serif-i", "mono"],
-                             f'Contribution graph: {data["total_contributions"]:,} contributions in the last year'))
+    return body
 
 
-def render_contribution_card(filename, height, title, renderer, data):
-    if data is not None:
-        renderer(data)
-        return
-
-    message = "Awaiting first GitHub contribution refresh"
-    body = f"""
-<rect width="{W}" height="{height}" rx="14" fill="{PAPER}"/>
-<text x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">{title}</text>
-<text x="42" y="108" font-family="{MONO}" font-size="13" fill="{MUTED}">{message}</text>
-"""
-    write(filename, svg(W, height, body, ["serif", "mono"], f"{title}: {message}"))
+def render_calendar(data):
+    """Compose both cards into one SVG that adapts to the viewer's color scheme."""
+    sections = []
+    for theme in ("light", "dark"):
+        apply_theme(theme)
+        sections.append(
+            f'<g class="calendar-{theme}">{heatmap(data)}'
+            f'<g transform="translate(0 {HEATMAP_HEIGHT + BOTTOM})">{activity(data)}</g></g>'
+        )
+    css = (
+        ".calendar-dark{display:none}"
+        "@media (prefers-color-scheme:dark){.calendar-light{display:none}.calendar-dark{display:inline}}"
+    )
+    label = f'GitHub contribution calendar and monthly activity chart: {data["total_contributions"]:,} contributions'
+    return svg(W, HEATMAP_HEIGHT + BOTTOM + ACTIVITY_HEIGHT, "".join(sections),
+               ["serif", "serif-i", "sans", "mono"], label, extra_css=css)
 
 
 USERNAME = "Abhishek7439"
 
 
 if __name__ == "__main__":
-    data = json.load(open(DATA, encoding="utf-8")) if os.path.exists(DATA) else None
     repos = load_repos()
     stats = load_stats()
     render_hero = _photo_changed() or any(
@@ -661,24 +652,20 @@ if __name__ == "__main__":
          "Stars earned by my active, original public repositories.", .38, 1)
     tile("repos", "REPOS", VIOLET, "#ffffff", stat_value(stats["public_repos"]), "public",
          "Public code, project demos, and engineering experiments.", .46, 2)
-    render_contribution_card("activity.svg", 340, "Contribution activity", activity, data)
     for i, (name, display, desc, lang, color, stars) in enumerate(repos):
         repo_card(i, name, display, desc, lang, color, stars)
     section_title("What I'm", "coding", "dark")
     section_title("What I'm", "coding", "light")
-    render_contribution_card("heatmap.svg", 245, "Every day, in red", heatmap, data)
 
     # ---- dark variants (served via <picture> in the README) -----------------
     apply_theme("dark")
     SUFFIX = "-dark"
     if render_hero:
         hero()
-    render_contribution_card("activity.svg", 340, "Contribution activity", activity, data)
     for i, (name, display, desc, lang, color, stars) in enumerate(repos):
         repo_card(i, name, display, desc, lang, color, stars)
-    render_contribution_card("heatmap.svg", 245, "Every day, in red", heatmap, data)
 
-    # ---- update README links and version the contribution SVG URLs ---------
+    # ---- update README links and version the hero SVG URLs ---------
     apply_theme("light")
     SUFFIX = ""
-    update_readme(repos, data)
+    update_readme(repos)

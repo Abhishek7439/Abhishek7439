@@ -1,10 +1,9 @@
 name: Update profile art
 
-# Check contribution data every five minutes. Refresh the other cards daily.
+# Refresh the hero and project cards daily and after source changes.
 
 "on":
   schedule:
-    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
     - cron: "39 6 * * *"
   workflow_dispatch: {}
   push:
@@ -25,10 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  heatmap:
+  cards:
     runs-on: ubuntu-latest
-    env:
-      FULL_REFRESH: ${{ github.event_name != 'schedule' || github.event.schedule == '39 6 * * *' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,38 +38,22 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt
 
-      - name: Scrape real contribution data (no auth needed)
-        id: contributions
-        run: python scripts/fetch_contributions.py
-
       - name: Fetch featured and recent repositories
-        if: env.FULL_REFRESH == 'true'
         run: python scripts/fetch_repos.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Fetch profile stats (followers, stars, repos, tutorials)
-        if: env.FULL_REFRESH == 'true'
         run: python scripts/fetch_stats.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Render animated contribution graph SVG
-        if: steps.contributions.outputs.changed == 'true' || env.FULL_REFRESH == 'true'
-        run: python scripts/generate_streak_svg.py Abhishek7439 contrib-heatmap.svg
-
-      - name: Render streak / numbers card
-        if: steps.contributions.outputs.changed == 'true' || env.FULL_REFRESH == 'true'
-        run: python scripts/render_stats_svg.py
-
-      - name: Render README cards (hero, tiles, activity, repos, red graph)
-        if: steps.contributions.outputs.changed == 'true' || env.FULL_REFRESH == 'true'
+      - name: Render hero, project, and stats cards
         run: python scripts/render_readme_cards.py
 
       - name: Commit updated art
-        if: steps.contributions.outputs.changed == 'true' || env.FULL_REFRESH == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "chore: refresh contribution graph [skip ci]"
+          commit_message: "chore: refresh profile cards [skip ci]"
           commit_author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
-          file_pattern: "data/ contrib-heatmap.svg stats.svg cards/ README.md"
+          file_pattern: "data/repos.json data/stats.json data/me_photo.hash cards/ README.md"

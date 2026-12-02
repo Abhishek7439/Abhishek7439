@@ -4,8 +4,11 @@
      a row on one line with no spaces between them. -->
 <div align="center">
 <a href="https://github.com/Abhishek7439"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/hero-dark-92ff13e5f72a.svg" /><img src="./cards/hero-fa178f2fe54b.svg" width="100%" alt="Abhishek Kothe. Agentic AI Developer and Software Engineer. I build autonomous multi-agent AI systems and teach what I learn along the way." /></picture></a><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/heatmap-dark-20261202122437-1691bed5d0aa.svg" /><img src="./cards/heatmap-20261202122437-97e2e56b79a3.svg" width="100%" alt="Abhishek's GitHub contribution calendar in red" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/activity-dark-20261202122437-5c5e9320f3eb.svg" /><img src="./cards/activity-20261202122437-503308dd0157.svg" width="100%" alt="Contributions in the last 12 months, by month, with streak and busiest day" /></picture><br>
+</div>
+
+![GitHub contribution calendar with daily activity, monthly totals, and streaks](./assets/contributions.svg)
+
+<div align="center">
 <a href="https://github.com/Abhishek7439/-rapidalert"><img src="./cards/build.svg" width="33.333%" alt="Featured project: RapidAlert emergency alerts and live SOS mapping" /></a><a href="https://www.linkedin.com/in/abhishek-kothe2006/"><img src="./cards/brand.svg" width="33.333%" alt="CONNECT: Abhishek Kothe on LinkedIn" /></a><a href="https://abhishek-portfolio-coral.vercel.app/"><img src="./cards/learn.svg" width="33.333%" alt="Developer portfolio: Abhishek Kothe projects and technical skills" /></a><br>
 <a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/tutorials.svg" width="33.333%" alt="Engineering: cloud, CI/CD, and infrastructure automation" /></a><a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/stars.svg" width="33.333%" alt="Stars earned by active, original public repositories" /></a><a href="https://github.com/Abhishek7439?tab=repositories"><img src="./cards/repos.svg" width="33.333%" alt="REPOS: public repositories" /></a><br>
 <a href="https://github.com/Abhishek7439?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/title-coding-dark.svg" /><img src="./cards/title-coding-light.svg" width="100%" alt="What I'm coding. View all GitHub repositories." /></picture></a><br>
