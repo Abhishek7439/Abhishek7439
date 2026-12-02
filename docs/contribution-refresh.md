@@ -4,8 +4,8 @@
 
 ## Credentials and visibility
 
-- The generation job tries GitHub's built-in `GITHUB_TOKEN` with `contents: read` first. The publishing job uses its own built-in token with `contents: write`.
-- If GitHub denies the built-in token access to the calendar, add a repository Actions secret named `CONTRIBUTIONS_READ_TOKEN` in **Settings → Secrets and variables → Actions**. Use a dedicated GitHub credential with the least read access that passes the query. No write permission is required. The query has been verified with the local GitHub OAuth credential, which lacked `read:user` but had broader scopes than this workflow needs. Those broader scopes are unnecessary for publishing and should never be copied into the read secret. The minimum permissions for a separate token have not been independently verified.
+- The generation job uses GitHub's built-in `GITHUB_TOKEN` with `contents: read`. That permission was verified for this repository's public calendar in a manual Actions run. The publishing job uses its own built-in token with `contents: write`. This repository needs no additional token or secret.
+- If repository access changes and GitHub denies the built-in token, the workflow can fall back to a repository Actions secret named `CONTRIBUTIONS_READ_TOKEN`. Set it under **Settings → Secrets and variables → Actions** using a dedicated credential tested against the calendar query. The fallback only reads data. Minimum permissions for a separate token were not verified because the built-in token worked.
 - The SVG contains aggregate dates and counts only. A separate credential's result must match the anonymous public calendar's dates and total. If GitHub reports restricted contributions, every day must also match the public calendar. This protects private counts. Leave contribution visibility configured on GitHub.
 
 You can also run the generator locally with `python scripts/fetch_contributions.py --repository OWNER/OWNER` after installing `scripts/requirements.txt`. Supply the read token through your local secret manager as `CONTRIBUTIONS_READ_TOKEN`.
