@@ -52,6 +52,10 @@ class AccessDenied(CalendarError):
     """GitHub did not grant calendar access to the supplied credential."""
 
 
+class InvalidCredential(AccessDenied):
+    """GitHub rejected the credential itself."""
+
+
 class TemporaryError(CalendarError):
     """A network or service failure may succeed on retry."""
 
@@ -62,7 +66,11 @@ def checked_response(response):
         response.headers.get("X-RateLimit-Remaining") == "0" or "Retry-After" in response.headers
     )):
         raise TemporaryError(f"GitHub returned HTTP {status}")
-    if status in (401, 403):
+    if status == 401:
+        raise InvalidCredential("GitHub returned HTTP 401")
+    if status == 403:
+        if "required" in response.headers.get("X-GitHub-SSO", "").lower():
+            raise AccessDenied("GitHub returned HTTP 403 and requires organization SSO authorization")
         raise AccessDenied(f"GitHub returned HTTP {status}")
     if status != 200:
         raise CalendarError(f"GitHub returned HTTP {status}")
@@ -94,6 +102,8 @@ def parse_calendar(payload, owner, first_day, last_day):
                  if isinstance(error, dict)}
         if types and types <= RETRY_GRAPHQL:
             raise TemporaryError("GitHub GraphQL reported a transient error")
+        if "UNAUTHORIZED" in types:
+            raise InvalidCredential("GitHub GraphQL rejected the credential")
         if types & DENIED_GRAPHQL:
             raise AccessDenied("GitHub GraphQL denied calendar access")
         raise CalendarError("GitHub GraphQL returned errors; no graph was published")
@@ -195,13 +205,23 @@ def fetch_calendar(owner):
     token = read_token or os.environ.get("GITHUB_TOKEN")
     if not token:
         raise CalendarError("Set CONTRIBUTIONS_READ_TOKEN or provide a built-in GITHUB_TOKEN.")
-    total, days, restricted = graphql_calendar(owner, token, now)
+    if not read_token:
+        print("::warning::CONTRIBUTIONS_READ_TOKEN is unset. Using the built-in GITHUB_TOKEN for public-profile counts.")
+    try:
+        total, days, restricted = graphql_calendar(owner, token, now)
+    except InvalidCredential as error:
+        if read_token:
+            raise CalendarError("CONTRIBUTIONS_READ_TOKEN is invalid or expired. Regenerate it and update the secret.") from error
+        raise
+    except AccessDenied as error:
+        if read_token:
+            raise CalendarError(f"CONTRIBUTIONS_READ_TOKEN cannot read the calendar. {error}. "
+                                "Check the read:user scope and authorize organization SSO if required.") from error
+        raise
     if read_token or restricted:
         verify_public_calendar(owner, total, days)
     if read_token:
         print("Fetched the calendar with CONTRIBUTIONS_READ_TOKEN.")
-    else:
-        print("::notice::CONTRIBUTIONS_READ_TOKEN is unset. Refreshed using the public-profile GITHUB_TOKEN.")
     return total, days
 
 
