@@ -6,15 +6,13 @@ classic 53-week x 7-day calendar, revealed once with a diagonal line-after-line
 slide-down (CSS keyframes, plays on load then freezes -- no looping "glow"), a
 Less->More legend, and a real stats footer.
 
-Run by .github/workflows/update-profile-art.yml after fetch_contributions.py.
+Alternative to generate_streak_svg.py. Supply the same fresh GraphQL snapshot.
+Usage: python render_heatmap_svg.py <fresh-snapshot.json> [output.svg]
 """
 import datetime
 import json
-import os
-
-HERE = os.path.dirname(__file__)
-IN_PATH = os.path.join(HERE, "..", "data", "contributions.json")
-OUT_PATH = os.path.join(HERE, "..", "contrib-heatmap.svg")
+from pathlib import Path
+import sys
 
 # GitHub-ish green ramp: empty -> brightest. Level 5 is a brighter neon top end.
 PALETTE = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353", "#69f0a0"]
@@ -57,15 +55,10 @@ def level_for(count):
 
 
 def build_grid(days):
-    first = datetime.date.fromisoformat(days[0]["date"])
-    lead_pad = (first.weekday() + 1) % 7  # sunday=0
+    lead_pad = days[0]["weekday"]  # GitHub numbers Sunday as 0.
     grid = []
     col = [None] * lead_pad
     for d in days:
-        date = datetime.date.fromisoformat(d["date"])
-        weekday = (date.weekday() + 1) % 7
-        while len(col) < weekday:
-            col.append(None)
         col.append((d["date"], d["count"], level_for(d["count"])))
         if len(col) == 7:
             grid.append(col)
@@ -193,8 +186,11 @@ def render(data):
 
 
 if __name__ == "__main__":
-    data = json.load(open(IN_PATH))
+    if len(sys.argv) not in (2, 3):
+        sys.exit(__doc__)
+    source = Path(sys.argv[1])
+    out = Path(sys.argv[2]) if len(sys.argv) == 3 else Path(__file__).resolve().parents[1] / "contrib-heatmap.svg"
+    data = json.loads(source.read_text(encoding="utf-8"))
     svg = render(data)
-    with open(OUT_PATH, "w", encoding="utf-8") as f:
-        f.write(svg)
-    print(f"wrote {OUT_PATH} ({len(svg)} bytes)")
+    out.write_bytes(svg.encode("utf-8"))
+    print(f"wrote {out} ({len(svg)} bytes)")

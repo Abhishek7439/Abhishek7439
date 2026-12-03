@@ -4,6 +4,7 @@
 import argparse
 from collections import defaultdict
 import datetime as dt
+import json
 import os
 from pathlib import Path
 import re
@@ -15,15 +16,15 @@ from xml.etree import ElementTree
 from bs4 import BeautifulSoup
 import requests
 
-from render_readme_cards import render_calendar
+from render_readme_cards import render_calendar, render_calendar_cards
 
 GRAPHQL_URL = "https://api.github.com/graphql"
 DESTINATION = Path(__file__).resolve().parents[1] / "assets" / "contributions.svg"
 QUERY = """
-query ProfileCalendar($login: String!) {
+query ProfileCalendar($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     login
-    contributionsCollection {
+    contributionsCollection(from: $from, to: $to) {
       restrictedContributionsCount
       contributionCalendar {
         totalContributions
@@ -82,7 +83,7 @@ def nonnegative_int(value):
     return type(value) is int and value >= 0
 
 
-def parse_calendar(payload, owner):
+def parse_calendar(payload, owner, first_day, last_day):
     if not isinstance(payload, dict):
         raise CalendarError("GraphQL returned an invalid response object")
     errors = payload.get("errors")
@@ -125,32 +126,36 @@ def parse_calendar(payload, owner):
 
     days.sort(key=lambda day: day["date"])
     dates = [dt.date.fromisoformat(day["date"]) for day in days]
-    # This is GitHub's default year, including its calendar-boundary padding.
-    if not 365 <= len(dates) <= 373 or any((b - a).days != 1 for a, b in zip(dates, dates[1:])):
-        raise CalendarError("GitHub returned an incomplete, duplicate, or non-contiguous rolling calendar")
+    expected_dates = [first_day + dt.timedelta(days=i) for i in range(365)]
+    if dates != expected_dates or dates[-1] != last_day:
+        raise CalendarError("GitHub did not return every day of the requested 365-day UTC calendar")
     if sum(day["count"] for day in days) != total:
         raise CalendarError("GitHub's returned calendar total disagrees with its daily counts")
     return total, days, restricted
 
 
-def graphql_calendar(owner, token):
+def graphql_calendar(owner, token, now):
+    first_day = now.date() - dt.timedelta(days=364)
+    start = dt.datetime.combine(first_day, dt.time.min, tzinfo=dt.timezone.utc)
+    variables = {"login": owner, "from": start.isoformat(), "to": now.isoformat()}
+
     def request():
         response = checked_response(requests.post(
             GRAPHQL_URL,
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-            json={"query": QUERY, "variables": {"login": owner}},
+            json={"query": QUERY, "variables": variables},
             timeout=(5, 20),
         ))
         try:
             payload = response.json()
         except ValueError as error:
             raise CalendarError("GitHub GraphQL did not return valid JSON") from error
-        return parse_calendar(payload, owner)
+        return parse_calendar(payload, owner, first_day, now.date())
 
     return retry(request)
 
 
-def verify_public_calendar(owner, total, days, restricted):
+def verify_public_calendar(owner, total, days):
     """Use the anonymous profile only as a privacy cross-check, never as the source."""
     url = f"https://github.com/users/{owner}/contributions"
 
@@ -171,77 +176,70 @@ def verify_public_calendar(owner, total, days, restricted):
         public_range = {date: count for date, count in counts.items()
                         if days[0]["date"] <= date <= days[-1]["date"]}
         expected = {day["date"]: day["count"] for day in days}
-        if (public_range.keys() != expected.keys() or sum(public_range.values()) != total
-                or restricted and public_range != expected):
+        if public_range != expected or sum(public_range.values()) != total:
             raise TemporaryError("GraphQL counts could not be confirmed against the anonymous public calendar")
-        return sum(public_range[date] != count for date, count in expected.items())
 
     try:
-        differences = retry(request)
+        retry(request)
     except CalendarError as error:
         raise CalendarError(
             "Could not confirm that GraphQL counts match the anonymous public calendar. "
             "The last good graph was kept. Check calendar visibility and try again."
         ) from error
-    print("The GraphQL and anonymous public calendars cover the same dates and have the same total.")
-    if differences:
-        print(f"{differences} daily counts differ between the two surfaces; the SVG uses GraphQL's daily values.")
+    print("Verified all 365 dates and their counts against GitHub's anonymous public calendar.")
 
 
 def fetch_calendar(owner):
-    builtin = os.environ.get("GITHUB_TOKEN")
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     read_token = os.environ.get("CONTRIBUTIONS_READ_TOKEN")
-    if builtin:
-        try:
-            calendar = graphql_calendar(owner, builtin)
-            if calendar[2]:
-                verify_public_calendar(owner, *calendar)
-        except AccessDenied:
-            print("The built-in GITHUB_TOKEN cannot read the contribution calendar.")
-        else:
-            print("GitHub GraphQL accepted the built-in GITHUB_TOKEN.")
-            return calendar[:2]
-
-    if not read_token:
-        raise CalendarError("Set the repository Actions secret CONTRIBUTIONS_READ_TOKEN if the built-in token lacks access.")
-    calendar = graphql_calendar(owner, read_token)
-    verify_public_calendar(owner, *calendar)
-    print("GitHub GraphQL accepted CONTRIBUTIONS_READ_TOKEN with public calendar parity.")
-    return calendar[:2]
+    token = read_token or os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise CalendarError("Set CONTRIBUTIONS_READ_TOKEN or provide a built-in GITHUB_TOKEN.")
+    total, days, restricted = graphql_calendar(owner, token, now)
+    if read_token or restricted:
+        verify_public_calendar(owner, total, days)
+    if read_token:
+        print("Fetched the calendar with CONTRIBUTIONS_READ_TOKEN.")
+    else:
+        print("::notice::CONTRIBUTIONS_READ_TOKEN is unset. Refreshed using the public-profile GITHUB_TOKEN.")
+    return total, days
 
 
-def render_data(total, days):
+def render_data(owner, total, days):
     monthly = defaultdict(int)
-    longest = streak = 0
-    for day in days:
+    longest = {"length": 0, "start": None, "end": None}
+    streak = 0
+    for index, day in enumerate(days):
         monthly[day["date"][:7]] += day["count"]
         streak = streak + 1 if day["count"] else 0
-        longest = max(longest, streak)
+        if streak > longest["length"]:
+            longest = {"length": streak, "start": days[index - streak + 1]["date"], "end": day["date"]}
     # Preserve yesterday's current streak while today has no activity yet.
+    current_days = days if days[-1]["count"] else days[:-1]
     current = 0
-    for day in reversed(days if days[-1]["count"] else days[:-1]):
+    for day in reversed(current_days):
         if not day["count"]:
             break
         current += 1
+    active_days = sum(day["count"] > 0 for day in days)
     return {
+        "username": owner,
         "total_contributions": total,
         "days": days,
+        "range": {"start": days[0]["date"], "end": days[-1]["date"]},
+        "active_days": active_days,
+        "avg_per_active_day": round(total / active_days, 1) if active_days else 0,
         "monthly": [{"month": month, "total": count} for month, count in sorted(monthly.items())],
-        "current_streak": {"length": current},
-        "longest_streak": {"length": longest},
+        "current_streak": {"length": current,
+                           "start": current_days[-current]["date"] if current else None,
+                           "end": current_days[-1]["date"] if current else None},
+        "longest_streak": longest,
         "best_day": max(days, key=lambda day: day["count"]),
     }
 
 
-def generate(owner, destination):
-    total, days = fetch_calendar(owner)
-    svg = render_calendar(render_data(total, days)).encode("utf-8")
-    ElementTree.fromstring(svg)
-    print(f"{owner}: {total:,} contributions across {days[0]['date']} to {days[-1]['date']}.")
-    for day in days[-3:]:
-        print(f"{day['date']}: {day['count']:,}")
-    if destination.is_file() and destination.read_bytes() == svg:
-        print("Contribution SVG is unchanged.")
+def write_output(destination, content):
+    if destination.is_file() and destination.read_bytes() == content:
         return
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -249,7 +247,7 @@ def generate(owner, destination):
     try:
         with NamedTemporaryFile(dir=destination.parent, delete=False) as output:
             temporary = Path(output.name)
-            output.write(svg)
+            output.write(content)
         os.replace(temporary, destination)
     finally:
         if temporary:
@@ -257,17 +255,37 @@ def generate(owner, destination):
     print(f"Wrote {destination}.")
 
 
+def generate(owner, destination, snapshot=None, cards_dir=None):
+    total, days = fetch_calendar(owner)
+    data = render_data(owner, total, days)
+    images = {destination: render_calendar(data).encode("utf-8")}
+    if cards_dir:
+        images.update({cards_dir / name: svg.encode("utf-8")
+                       for name, svg in render_calendar_cards(data).items()})
+    for content in images.values():
+        ElementTree.fromstring(content)
+    for path, content in images.items():
+        write_output(path, content)
+    if snapshot:
+        write_output(snapshot, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
+    print(f"{owner}: {total:,} contributions across {days[0]['date']} to {days[-1]['date']} UTC.")
+    for day in days[-3:]:
+        print(f"{day['date']}: {day['count']:,}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY"))
     parser.add_argument("--output", type=Path, default=DESTINATION)
+    parser.add_argument("--snapshot", type=Path, help="Write the fresh aggregate JSON for other renderers.")
+    parser.add_argument("--cards-dir", type=Path, help="Write standalone light and dark contribution cards.")
     args = parser.parse_args()
     repo = args.repository.split("/") if args.repository else []
     if (len(repo) != 2 or not re.fullmatch(r"[A-Za-z0-9-]+", repo[0])
             or repo[0].casefold() != repo[1].casefold()):
         parser.error("Pass the profile repository as --repository OWNER/OWNER (or set GITHUB_REPOSITORY).")
     try:
-        generate(repo[0], args.output)
+        generate(repo[0], args.output, args.snapshot, args.cards_dir)
     except (CalendarError, requests.RequestException, ElementTree.ParseError, OSError) as error:
         print(f"Contribution refresh failed: {error}", file=sys.stderr)
         return 1

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-Render the streak / numbers card from data/contributions.json (written daily by
-fetch_contributions.py) as a terminal-window SVG that sits beside the portrait card.
+Render the streak / numbers card from the current fetch's contribution snapshot.
 
 The canvas is the same size as the portrait (840 x 880) so the two panels line
 up when the README shows them side by side at equal widths. Fonts are sized for
@@ -12,16 +11,17 @@ monthly-contributions bar chart grows in underneath. The count-up is a stack of
 pre-rendered frames toggled with SMIL <set>, since GitHub runs SMIL/CSS inside
 <img> SVGs but never JS.
 
-    python scripts/render_stats_svg.py [data.json] [output.svg]
+    python scripts/render_stats_svg.py <fresh-snapshot.json> [output.svg]
 """
 import datetime
 import json
-import os
+from pathlib import Path
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "data", "contributions.json")
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "stats.svg")
+if len(sys.argv) not in (2, 3):
+    sys.exit(__doc__)
+source = Path(sys.argv[1])
+out = Path(sys.argv[2]) if len(sys.argv) == 3 else Path(__file__).resolve().parents[1] / "stats.svg"
 
 BG = "#0d1117"
 BG2 = "#111722"
@@ -61,7 +61,7 @@ def span(s):
     return f'{short(s["start"])} – {short(s["end"])}' if s["length"] else "—"
 
 
-data = json.load(open(SRC))
+data = json.loads(source.read_text(encoding="utf-8"))
 cur, lng, best = data["current_streak"], data["longest_streak"], data["best_day"]
 n_days = len(data["days"])
 
@@ -164,5 +164,5 @@ for i, m in enumerate(monthly):
 
 parts.append('</svg>')
 svg = "".join(parts)
-open(OUT, "w", encoding="utf-8").write(svg)
-print(f"wrote {OUT}: {W} x {H}, {len(svg)//1024} KB")
+out.write_bytes(svg.encode("utf-8"))
+print(f"wrote {out}: {W} x {H}, {len(svg)//1024} KB")

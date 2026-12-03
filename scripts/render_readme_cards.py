@@ -389,9 +389,8 @@ def activity(data):
     cs = data["current_streak"]["length"]
     ls = data["longest_streak"]["length"]
     streak_note = f"current streak, longest {ls}"
-    recent_days = data["days"][-365:]
-    active_days = sum(day["count"] > 0 for day in recent_days)
-    total_days = len(recent_days)
+    active_days = data["active_days"]
+    total_days = len(data["days"])
     stats = [
         (f'{cs} <tspan font-style="italic">days</tspan>', streak_note),
         (f'{active_days}<tspan fill="#8e8e93"> / {total_days}</tspan>', "days with contributions"),
@@ -624,6 +623,19 @@ def render_calendar(data):
     label = f'GitHub contribution calendar and monthly activity chart: {data["total_contributions"]:,} contributions'
     return svg(W, HEATMAP_HEIGHT + BOTTOM + ACTIVITY_HEIGHT, "".join(sections),
                ["serif", "serif-i", "sans", "mono"], label, extra_css=css)
+
+
+def render_calendar_cards(data):
+    """Refresh the standalone SVG paths from the same calendar as the README."""
+    images = {}
+    total = f'{data["total_contributions"]:,} contributions in the last year'
+    for theme, suffix in (("light", ""), ("dark", "-dark")):
+        apply_theme(theme)
+        images[f"heatmap{suffix}.svg"] = svg(W, HEATMAP_HEIGHT, heatmap(data),
+                                            ["serif", "serif-i", "mono"], total)
+        images[f"activity{suffix}.svg"] = svg(W, ACTIVITY_HEIGHT, activity(data),
+                                             ["serif", "serif-i", "sans", "mono"], total)
+    return images
 
 
 USERNAME = "Abhishek7439"

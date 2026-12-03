@@ -2,99 +2,94 @@ name: Update contribution graph
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "0 */3 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/**
+      - fonts/**
+      - .github/workflows/update-contributions.yml
 
-permissions: {}
+permissions:
+  contents: write
 
 concurrency:
   group: update-profile-art
   cancel-in-progress: false
 
 jobs:
-  generate:
+  refresh:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      changed: ${{ steps.render.outputs.changed }}
-      source_commit: ${{ steps.render.outputs.source_commit }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install calendar dependencies
-        run: pip install requests==2.32.3 beautifulsoup4==4.12.3
-
-      - name: Render the verified GitHub calendar
-        id: render
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          CONTRIBUTIONS_READ_TOKEN: ${{ secrets.CONTRIBUTIONS_READ_TOKEN }}
-        run: |
-          python scripts/fetch_contributions.py
-          echo "source_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if git diff --quiet -- assets/contributions.svg && git ls-files --error-unmatch assets/contributions.svg >/dev/null 2>&1; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/upload-artifact@v4
-        if: steps.render.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
-        with:
-          name: contribution-graph
-          path: assets/contributions.svg
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    needs: generate
-    if: needs.generate.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_DIR: ${{ runner.temp }}/contribution-build
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: contribution-graph
-          path: ${{ runner.temp }}/contribution-graph
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
 
-      - name: Publish only the generated graph
+      - name: Install rendering dependencies
+        run: python -m pip install -r scripts/requirements.txt
+
+      - name: Fetch the 365-day GraphQL snapshot and render contribution cards
+        env:
+          CONTRIBUTIONS_READ_TOKEN: ${{ secrets.CONTRIBUTIONS_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/fetch_contributions.py \
+            --snapshot "$BUILD_DIR/contributions.json" \
+            --output "$BUILD_DIR/contributions.svg" \
+            --cards-dir "$BUILD_DIR/cards"
+
+      - name: Render standalone heatmap and statistics from the same snapshot
+        run: |
+          python scripts/generate_streak_svg.py "$BUILD_DIR/contributions.json" "$BUILD_DIR/contrib-heatmap.svg"
+          python scripts/render_stats_svg.py "$BUILD_DIR/contributions.json" "$BUILD_DIR/stats.svg"
+          python -c 'from pathlib import Path; import os; from xml.etree import ElementTree; [ElementTree.parse(p) for p in Path(os.environ["BUILD_DIR"]).rglob("*.svg")]'
+          install -m 644 "$BUILD_DIR/contributions.svg" assets/contributions.svg
+          install -m 644 "$BUILD_DIR/contributions.json" data/contributions.json
+          install -m 644 "$BUILD_DIR/contrib-heatmap.svg" contrib-heatmap.svg
+          install -m 644 "$BUILD_DIR/stats.svg" stats.svg
+          install -m 644 "$BUILD_DIR/cards/"*.svg cards/
+
+      - name: Commit and push generated contribution files
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          SOURCE_COMMIT: ${{ needs.generate.outputs.source_commit }}
         run: |
-          if ! git merge-base --is-ancestor "$SOURCE_COMMIT" HEAD ||
-              ! git diff --quiet "$SOURCE_COMMIT" HEAD -- assets/contributions.svg scripts/fetch_contributions.py scripts/render_readme_cards.py fonts/; then
-            echo "::error::The graph or its renderer changed during generation. Rerun to use the latest default branch."
-            exit 1
-          fi
-          mkdir -p assets
-          cp "$RUNNER_TEMP/contribution-graph/contributions.svg" assets/contributions.svg
-          git add -- assets/contributions.svg
+          source_commit=$(git rev-parse HEAD)
+          git add -A -- assets/contributions.svg contrib-heatmap.svg stats.svg data/ cards/
           if git diff --cached --quiet; then
-            echo "Contribution graph is already current."
+            echo "All contribution artifacts are already current."
             exit 0
           fi
-          git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'chore: refresh contribution graph'
-          if ! git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
-            echo "::error::Publish failed. Check the Git error above for a concurrent update or a branch rule. Rerun to fetch a fresh calendar and try again."
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: refresh contribution graph'
+
+          if git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+            exit 0
+          fi
+          git fetch origin "$DEFAULT_BRANCH"
+          if [ "$(git rev-parse FETCH_HEAD)" = "$source_commit" ]; then
+            echo "::error::GitHub rejected the push. Check the Git error and branch rules above."
             exit 1
           fi
+          if ! git merge-base --is-ancestor "$source_commit" FETCH_HEAD ||
+              ! git diff --quiet "$source_commit" FETCH_HEAD -- scripts/ fonts/ assets/contributions.svg contrib-heatmap.svg stats.svg data/ cards/ .github/workflows/update-contributions.yml; then
+            echo "::error::Contribution inputs or outputs changed during the refresh. Rerun to generate from the latest main."
+            exit 1
+          fi
+          git rebase FETCH_HEAD
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
