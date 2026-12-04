@@ -376,7 +376,7 @@ def activity(data):
             f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{label}</text>'
         )
         count_color = "#ff7a3d" if is_current else (accent or MUTED)
-        if is_current or rank or bh >= maxh / 2:
+        if i >= len(monthly) - 2:
             bars.append(
                 f'<text class="p" style="animation-delay:{.45 + i * .035:.2f}s" x="{x + bw / 2:.1f}" y="{base - bh - 10}" '
                 f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{count_color}">{m["total"]:,}</text>'
