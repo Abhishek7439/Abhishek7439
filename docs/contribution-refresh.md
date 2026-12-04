@@ -15,7 +15,7 @@ The fetch step in `.github/workflows/update-contributions.yml` passes the secret
 
 ## Schedule and recovery
 
-The cron is `0 */3 * * *` UTC. The workflow also runs on relevant pushes to `main` and on manual dispatch. GitHub can delay runs, particularly at the start of an hour. The workflow shares a concurrency group with the profile artwork jobs. It retries a rejected non-fast-forward push only if the intervening commits left the contribution inputs and outputs untouched. Branch protections stay in place.
+The cron is `17 */3 * * *` UTC. The workflow also runs on relevant pushes to `main` and on manual dispatch. It avoids the start of the hour, when GitHub Actions is busiest. GitHub can still delay or drop scheduled runs. The workflow shares a concurrency group with the profile artwork jobs. It retries a rejected non-fast-forward push only if the intervening commits left the contribution inputs and outputs untouched. Branch protections stay in place.
 
 GitHub may disable scheduled workflows after 60 days of inactivity in a public repository. An independent scheduler can call `POST /repos/OWNER/OWNER/actions/workflows/update-contributions.yml/dispatches` with `{"ref":"main"}`. Give that scheduler a **separate** fine-grained PAT or GitHub App credential with **Actions: write** for this repository only. If GitHub disables the workflow, re-enable it in Actions or use the enable endpoint before dispatching.
 
