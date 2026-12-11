@@ -16,11 +16,11 @@
     "stars": 1
   },
   {
-    "name": "local-multiregion-ha-platform",
-    "display": "local-multireg",
-    "description": "A two-region object-storage platform on one Linux machine: MinIO site replica...",
+    "name": "Pixel-AI",
+    "display": "Pixel-AI",
+    "description": "\u2728 AI image editor SaaS: remove backgrounds, resize, compress, filter & conver...",
     "language": "HTML",
     "color": "#ffc81a",
-    "stars": 1
+    "stars": 0
   }
 ]
