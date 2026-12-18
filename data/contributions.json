@@ -3,12 +3,6 @@
   "total_contributions": 1159,
   "days": [
     {
-      "date": "2025-12-18",
-      "count": 0,
-      "weekday": 4,
-      "level": 0
-    },
-    {
       "date": "2025-12-19",
       "count": 0,
       "weekday": 5,
@@ -2191,11 +2185,17 @@
       "count": 6,
       "weekday": 4,
       "level": 1
+    },
+    {
+      "date": "2026-12-18",
+      "count": 0,
+      "weekday": 5,
+      "level": 0
     }
   ],
   "range": {
-    "start": "2025-12-18",
-    "end": "2026-12-17"
+    "start": "2025-12-19",
+    "end": "2026-12-18"
   },
   "active_days": 84,
   "avg_per_active_day": 13.8,
