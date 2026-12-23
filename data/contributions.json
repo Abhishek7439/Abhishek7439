@@ -1,13 +1,7 @@
 {
   "username": "Abhishek7439",
-  "total_contributions": 1188,
+  "total_contributions": 1194,
   "days": [
-    {
-      "date": "2025-12-23",
-      "count": 0,
-      "weekday": 2,
-      "level": 0
-    },
     {
       "date": "2025-12-24",
       "count": 0,
@@ -2191,13 +2185,19 @@
       "count": 6,
       "weekday": 2,
       "level": 1
+    },
+    {
+      "date": "2026-12-23",
+      "count": 6,
+      "weekday": 3,
+      "level": 1
     }
   ],
   "range": {
-    "start": "2025-12-23",
-    "end": "2026-12-22"
+    "start": "2025-12-24",
+    "end": "2026-12-23"
   },
-  "active_days": 89,
+  "active_days": 90,
   "avg_per_active_day": 13.3,
   "monthly": [
     {
@@ -2250,18 +2250,18 @@
     },
     {
       "month": "2026-12",
-      "total": 145
+      "total": 151
     }
   ],
   "current_streak": {
-    "length": 62,
+    "length": 63,
     "start": "2026-10-22",
-    "end": "2026-12-22"
+    "end": "2026-12-23"
   },
   "longest_streak": {
-    "length": 62,
+    "length": 63,
     "start": "2026-10-22",
-    "end": "2026-12-22"
+    "end": "2026-12-23"
   },
   "best_day": {
     "date": "2026-11-14",
