@@ -1,13 +1,7 @@
 {
   "username": "Abhishek7439",
-  "total_contributions": 1206,
+  "total_contributions": 1205,
   "days": [
-    {
-      "date": "2025-12-26",
-      "count": 1,
-      "weekday": 5,
-      "level": 1
-    },
     {
       "date": "2025-12-27",
       "count": 0,
@@ -2191,18 +2185,24 @@
       "count": 6,
       "weekday": 5,
       "level": 1
+    },
+    {
+      "date": "2026-12-26",
+      "count": 0,
+      "weekday": 6,
+      "level": 0
     }
   ],
   "range": {
-    "start": "2025-12-26",
-    "end": "2026-12-25"
+    "start": "2025-12-27",
+    "end": "2026-12-26"
   },
-  "active_days": 92,
-  "avg_per_active_day": 13.1,
+  "active_days": 91,
+  "avg_per_active_day": 13.2,
   "monthly": [
     {
       "month": "2025-12",
-      "total": 1
+      "total": 0
     },
     {
       "month": "2026-01",
